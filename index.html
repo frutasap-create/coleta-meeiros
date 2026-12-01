@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Coleta Meeiros v8 - AP</title>
-<script>try{if(localStorage.getItem('tema')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+<script>try{var t=localStorage.getItem('tema');if(t==='light')document.documentElement.setAttribute('data-theme','light');if(t==='vidro')document.documentElement.setAttribute('data-vidro','1');}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { font-family: -apple-system, Arial, sans-serif; background: #f4f7f2; min-height: 100vh; }
@@ -188,6 +191,88 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 .ptag.on{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:transparent;color:#fff;font-weight:700;}
 /* ===== fim VISUAL TECH ===== */
 
+
+/* =====================================================================
+   TEMA 🪟 VIDRO — Minimalist Futuristic Glass (somente aparência).
+   Ativo só quando <html> tem o atributo data-vidro. Claro e Escuro não
+   mudam. Para remover: apague daqui até o fim do <style>.
+   ===================================================================== */
+:root[data-vidro]:not([data-theme=light]){
+  --g-fundo:
+    radial-gradient(700px circle at 12% -8%, rgba(59,130,246,.26), transparent 60%),
+    radial-gradient(640px circle at 96% 18%, rgba(34,211,238,.16), transparent 60%),
+    radial-gradient(760px circle at 70% 110%, rgba(37,99,235,.20), transparent 62%),
+    radial-gradient(480px circle at 0% 90%, rgba(6,182,212,.10), transparent 60%),
+    linear-gradient(170deg,#0d1526 0%,#080e1b 50%,#060a13 100%);
+  --g-bg:rgba(15,23,42,.55); --g-bg-forte:rgba(19,30,54,.68); --g-border:rgba(255,255,255,.16);
+  --g-shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 12px 40px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
+  --g-input:rgba(2,6,15,.55); --g-header:rgba(6,10,19,.55); --g-line:rgba(255,255,255,.07);
+  --g-tile:rgba(255,255,255,.04); --g-acc:#22d3ee;
+  --texto:#f1f5f9; --muda:#8fa3bf; --g-lista:#0d1526; --g-fundo-solido:#060a13;
+  --g-titulo:linear-gradient(90deg,#ffffff 0%,#cfe3ff 55%,#67e8f9 100%);
+  --g-radius:16px; --mf-blur:blur(18px) saturate(140%); color-scheme:dark;
+}
+:root[data-vidro]:not([data-theme=light]) body{font-family:'Inter','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+:root[data-vidro]:not([data-theme=light]) button,:root[data-vidro]:not([data-theme=light]) input,:root[data-vidro]:not([data-theme=light]) textarea{font-family:inherit;}
+:root[data-vidro]:not([data-theme=light]) .m-name,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .m-total-box,:root[data-vidro]:not([data-theme=light]) .tc .tv,:root[data-vidro]:not([data-theme=light]) #divisor-input,:root[data-vidro]:not([data-theme=light]) .date-badge{font-variant-numeric:tabular-nums;}
+
+:root[data-vidro]:not([data-theme=light]) .header{background:var(--g-header);-webkit-backdrop-filter:var(--mf-blur);backdrop-filter:var(--mf-blur);border-bottom:1px solid var(--g-line);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 8px 30px rgba(0,0,0,.35);}
+:root[data-vidro]:not([data-theme=light]) .logo{background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.45);color:#a5f3fc;box-shadow:0 0 20px rgba(34,211,238,.18);}
+:root[data-vidro]:not([data-theme=light]) .header-text h1{font-weight:650;letter-spacing:.2px;}
+:root[data-vidro]:not([data-theme=light]) .date-badge{background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.35);color:#a5f3fc;}
+:root[data-vidro]:not([data-theme=light]) .tema-btn{background:rgba(255,255,255,.05);border:1px solid var(--g-border);color:#cbd5e1;}
+:root[data-vidro]:not([data-theme=light]) .tema-btn:hover{background:rgba(255,255,255,.10);color:#fff;}
+
+:root[data-vidro]:not([data-theme=light]) .card,:root[data-vidro]:not([data-theme=light]) .meeiro-card{
+  background-color:var(--g-bg);background-image:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,0) 42%);
+  -webkit-backdrop-filter:var(--mf-blur);backdrop-filter:var(--mf-blur);border:1px solid var(--g-border);box-shadow:var(--g-shadow);
+}
+:root[data-vidro]:not([data-theme=light]) .sec-label{letter-spacing:.7px;font-weight:600;}
+:root[data-vidro]:not([data-theme=light]) .sec-label .ic{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);}
+:root[data-vidro]:not([data-theme=light]) .tag{background:rgba(255,255,255,.05);border:1px solid var(--g-border);}
+:root[data-vidro]:not([data-theme=light]) .avatar{box-shadow:0 0 0 1px rgba(255,255,255,.18);}
+
+:root[data-vidro]:not([data-theme=light]) .add-row input,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .modal-box textarea,:root[data-vidro]:not([data-theme=light]) #divisor-input{
+  background:var(--g-input);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--texto);}
+:root[data-vidro]:not([data-theme=light]) .add-row input:hover,:root[data-vidro]:not([data-theme=light]) .pf input:hover{border-color:rgba(255,255,255,.22);}
+:root[data-vidro]:not([data-theme=light]) .add-row input:focus,:root[data-vidro]:not([data-theme=light]) .pf input:focus,:root[data-vidro]:not([data-theme=light]) #divisor-input:focus{
+  border-color:#22d3ee;background:rgba(2,6,15,.75);box-shadow:0 0 0 3px rgba(34,211,238,.18),0 0 18px rgba(34,211,238,.12);}
+
+:root[data-vidro]:not([data-theme=light]) .btn-g{background:linear-gradient(135deg,rgba(59,130,246,.90),rgba(34,211,238,.80));border:1px solid rgba(255,255,255,.22);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 28px rgba(34,211,238,.20);}
+:root[data-vidro]:not([data-theme=light]) .btn-g:hover{filter:brightness(1.08);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 0 30px rgba(34,211,238,.35);}
+:root[data-vidro]:not([data-theme=light]) .btn-o{background:rgba(34,211,238,.10);color:#cffafe;border:1px solid rgba(34,211,238,.50);}
+:root[data-vidro]:not([data-theme=light]) .btn-o:hover{background:rgba(34,211,238,.20);box-shadow:0 0 16px rgba(34,211,238,.22);}
+:root[data-vidro]:not([data-theme=light]) .btn-r{background:rgba(220,38,38,.18);color:#fecaca;border:1px solid rgba(248,113,113,.55);box-shadow:none;}
+:root[data-vidro]:not([data-theme=light]) .btn-r:hover{background:rgba(220,38,38,.30);}
+
+:root[data-vidro]:not([data-theme=light]) .m-total-box{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.45);color:#a5f3fc;}
+:root[data-vidro]:not([data-theme=light]) .tc{background:rgba(255,255,255,.04);border:1px solid var(--g-border);}
+:root[data-vidro]:not([data-theme=light]) .tc .tl{color:var(--muda);}
+:root[data-vidro]:not([data-theme=light]) .tc.geral{background:linear-gradient(135deg,rgba(59,130,246,.45),rgba(34,211,238,.35));border:1px solid rgba(255,255,255,.22);box-shadow:0 0 28px rgba(34,211,238,.20);}
+:root[data-vidro]:not([data-theme=light]) .tc.geral .tl{color:rgba(255,255,255,.85);}
+:root[data-vidro]:not([data-theme=light]) .empty{background:rgba(255,255,255,.03);}
+:root[data-vidro]:not([data-theme=light]) .status-bar{background:rgba(255,255,255,.04);border:1px solid var(--g-line);}
+:root[data-vidro]:not([data-theme=light]) .status-bar.ok{background:rgba(52,211,153,.08);color:#6ee7b7;border-color:rgba(52,211,153,.30);}
+:root[data-vidro]:not([data-theme=light]) .status-bar.err{background:rgba(248,113,113,.08);color:#fca5a5;border-color:rgba(248,113,113,.40);}
+:root[data-vidro]:not([data-theme=light]) .planner-box{background:rgba(255,255,255,.03);}
+:root[data-vidro]:not([data-theme=light]) .ptag{background:rgba(255,255,255,.04);}
+:root[data-vidro]:not([data-theme=light]) .ptag.on{background:linear-gradient(135deg,rgba(59,130,246,.85),rgba(34,211,238,.75));border-color:rgba(255,255,255,.22);}
+
+:root[data-vidro]:not([data-theme=light]) .toast-msg{background:rgba(15,23,42,.85);-webkit-backdrop-filter:var(--mf-blur);backdrop-filter:var(--mf-blur);border:1px solid rgba(34,211,238,.40);color:#e0fbff;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 20px rgba(34,211,238,.15);}
+:root[data-vidro]:not([data-theme=light]) .toast-msg.erro{background:rgba(69,10,10,.85);border-color:rgba(248,113,113,.55);color:#fecaca;}
+:root[data-vidro]:not([data-theme=light]) .modal-box{background:rgba(13,21,38,.82);-webkit-backdrop-filter:var(--mf-blur);backdrop-filter:var(--mf-blur);}
+:root[data-vidro]:not([data-theme=light]) ::selection{background:rgba(34,211,238,.30);color:#fff;}
+:root[data-vidro]:not([data-theme=light]) *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;}
+:root[data-vidro]:not([data-theme=light]) ::-webkit-scrollbar{width:8px;height:8px;}
+:root[data-vidro]:not([data-theme=light]) ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px;}
+
+@media (max-width:768px){:root[data-vidro]:not([data-theme=light]){--mf-blur:blur(12px) saturate(135%);}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root[data-vidro]:not([data-theme=light]) .header,:root[data-vidro]:not([data-theme=light]) .card,:root[data-vidro]:not([data-theme=light]) .meeiro-card,:root[data-vidro]:not([data-theme=light]) .modal-box{background-color:#0f182b;}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root[data-vidro]:not([data-theme=light]) .header,:root[data-vidro]:not([data-theme=light]) .card,:root[data-vidro]:not([data-theme=light]) .meeiro-card,:root[data-vidro]:not([data-theme=light]) .modal-box{background-color:#0f182b;-webkit-backdrop-filter:none;backdrop-filter:none;}
+}
 </style>
 </head>
 <body>
@@ -728,8 +813,27 @@ carregarDados();
 </script>
 <div class="toast-msg" id="toast-msg"></div>
 <script>
-/* VISUAL TECH: alternar tema (só aparência) */
-(function(){var b=document.getElementById('tema-btn');if(!b)return;b.addEventListener('click',function(){var r=document.documentElement;var claro=r.getAttribute('data-theme')==='light';if(claro)r.removeAttribute('data-theme');else r.setAttribute('data-theme','light');try{localStorage.setItem('tema',claro?'dark':'light');}catch(e){}});})();
+/* VISUAL TECH: alternar tema (só aparência). Ciclo: Claro → Escuro → Vidro → Claro */
+(function(){
+  var b=document.getElementById('tema-btn'); if(!b) return;
+  var ICONES={
+    light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    vidro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>'
+  };
+  var NOME={light:'Claro',dark:'Escuro',vidro:'Vidro'};
+  var PROX={light:'dark',dark:'vidro',vidro:'light'};
+  function atual(){var r=document.documentElement;if(r.getAttribute('data-theme')==='light')return 'light';return r.hasAttribute('data-vidro')?'vidro':'dark';}
+  function pintar(){var t=atual(),p=PROX[t];b.innerHTML=ICONES[p];b.title='Tema '+NOME[t]+' — clique para '+NOME[p];b.setAttribute('aria-label','Tema '+NOME[t]+'. Clique para mudar para '+NOME[p]);}
+  b.addEventListener('click',function(){
+    var r=document.documentElement,p=PROX[atual()];
+    if(p==='light'){r.setAttribute('data-theme','light');r.removeAttribute('data-vidro');}
+    else{r.removeAttribute('data-theme');if(p==='vidro')r.setAttribute('data-vidro','1');else r.removeAttribute('data-vidro');}
+    try{localStorage.setItem('tema',p);}catch(e){}
+    pintar();
+  });
+  pintar();
+})();
 </script>
 </body>
 </html>
