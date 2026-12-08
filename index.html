@@ -274,6 +274,14 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 @media (prefers-reduced-transparency:reduce){
   :root[data-vidro]:not([data-theme=light]) .header,:root[data-vidro]:not([data-theme=light]) .card,:root[data-vidro]:not([data-theme=light]) .meeiro-card,:root[data-vidro]:not([data-theme=light]) .modal-box{background-color:#0f182b;-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
+.auto-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:10px;background:var(--g-bg);border:1px solid var(--g-line);}
+.auto-bar label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--texto);cursor:pointer;white-space:nowrap;}
+.auto-bar input{width:20px;height:20px;accent-color:#2563eb;margin:0;}
+.auto-info{font-size:12px;color:var(--muda);text-align:right;}
+.auto-info.pend{color:#f59e0b;font-weight:700;}
+.auto-info.ok{color:#34d399;}
+:root[data-theme=light] .auto-info.ok{color:#047857;}
+:root[data-theme=light] .auto-info.pend{color:#b45309;}
 </style>
 </head>
 <body>
@@ -294,6 +302,10 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 
 <div class="container">
   <div class="status-bar" id="status-bar">Conectando ao banco de dados...</div>
+  <div class="auto-bar">
+    <label for="auto-salvar"><input type="checkbox" id="auto-salvar"> Salvar automático</label>
+    <span class="auto-info" id="auto-info"></span>
+  </div>
 
   <div class="card">
     <div class="sec-label"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Produtos</div>
@@ -352,7 +364,7 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
   </div>
 
   <div class="actions">
-    <button class="btn-g" id="btn-salvar"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></span>Salvar dados</button>
+    <button class="btn-g" id="btn-salvar"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></span>Salvar e enviar ao Planner</button>
     <button class="btn-g" id="btn-csv">Ver CSV</button>
     <button class="btn-r" id="btn-limpar">Limpar valores</button>
   </div>
@@ -382,7 +394,8 @@ var meeiros  = [];
 var valores  = {};
 var divisor  = 1;
 var dataAtual = new Date();
-var hoje = dataAtual.toISOString().slice(0,10);
+function isoLocal(d){ return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+var hoje = isoLocal(dataAtual);
 var hojeFormatado = dataAtual.toLocaleDateString('pt-BR');
 
 function setStatus(msg, tipo) {
@@ -393,54 +406,82 @@ function setStatus(msg, tipo) {
 
 
 
+var estadoCarga = 'carregando'; // carregando | ok | erro
+
 function carregarDados() {
+  estadoCarga = 'carregando'; sujo = false; atualizarAutoInfo();
+  var diaCarga = hoje;
+  var hd = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
   setStatus('Carregando dados de ' + hojeFormatado + '...');
-  console.log('CARREGAR - hoje:', hoje);
-  fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + hoje + '&select=*', {
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY
+  Promise.all([
+    fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + diaCarga + '&select=*', { headers: hd }).then(function(r){ return r.json(); }),
+    fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + diaCarga + '&select=*', { headers: hd }).then(function(r){ return r.json(); })
+  ]).then(function(res) {
+    if (diaCarga !== hoje) return;
+    var dados = res[0], cfg = res[1];
+    if (!Array.isArray(dados) || !Array.isArray(cfg)) throw new Error('resposta invalida');
+    valores = {};
+    for (var i = 0; i < dados.length; i++) {
+      var row = dados[i];
+      if (!valores[row.meeiro]) valores[row.meeiro] = {};
+      valores[row.meeiro][row.produto] = row.quantidade;
     }
-  }).then(function(res) {
-    return res.json();
-  }).then(function(dados) {
-    console.log('CARREGAR - dados:', dados ? dados.length : 0, JSON.stringify(dados ? dados.slice(0,2) : []));
-    if (dados && dados.length > 0) {
-      valores = {};
-      for (var i = 0; i < dados.length; i++) {
-        var row = dados[i];
-        if (!valores[row.meeiro]) valores[row.meeiro] = {};
-        valores[row.meeiro][row.produto] = row.quantidade;
-      }
-      setStatus('Dados de ' + hojeFormatado + ' carregados!', 'ok');
-    } else {
-      setStatus('Nenhum dado salvo para ' + hojeFormatado + '.', 'ok');
+    meeiros = []; produtos = [];
+    if (cfg.length > 0) {
+      try { meeiros = JSON.parse(cfg[0].meeiros) || []; } catch(e){ meeiros = []; }
+      try { produtos = JSON.parse(cfg[0].produtos) || []; } catch(e){ produtos = []; }
     }
-
-    // Carregar config do dia (meeiros e produtos)
-    fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + hoje + '&select=*', {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    }).then(function(r){ return r.json(); })
-    .then(function(cfg) {
-      if (cfg && cfg.length > 0) {
-        try { meeiros = JSON.parse(cfg[0].meeiros) || []; } catch(e){ meeiros = []; }
-        try { produtos = JSON.parse(cfg[0].produtos) || []; } catch(e){ produtos = []; }
-      }
-      render();
-    }).catch(function(){ render(); });
-
+    estadoCarga = 'ok';
+    setStatus(dados.length ? 'Dados de ' + hojeFormatado + ' carregados!' : 'Nenhum dado salvo para ' + hojeFormatado + '.', 'ok');
+    render(); atualizarAutoInfo();
   }).catch(function(e) {
-    setStatus('Erro ao carregar dados.', 'err');
-    render();
+    if (diaCarga !== hoje) return;
+    estadoCarga = 'erro';
+    setStatus('Erro ao carregar dados. Salvamento automatico pausado.', 'err');
+    render(); atualizarAutoInfo();
   });
 }
 
-var _timerSalvar = null;
+/* ===== SALVAMENTO =====
+   Automatico: grava so a coleta (tabelas coleta e coleta_config), NAO envia ao Planner.
+   Botao "Salvar e enviar ao Planner": grava e sincroniza as entradas do Planner.
+   Os salvamentos rodam um de cada vez, em fila, com uma copia dos dados e da data
+   do momento em que foram pedidos. */
+var autoSalvar = true;
+try { if (localStorage.getItem('coletaAutoSalvar') === '0') autoSalvar = false; } catch(e){}
+var sujo = false;             // ha alteracoes ainda nao gravadas no banco
+var pendentePlanner = false;  // coleta gravada mas ainda nao enviada ao Planner
+var ultimoSalvo = '';
+var _timerSalvar = null, _salvando = false, _fila = [];
+
+function horaAgora(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+
+function atualizarAutoInfo() {
+  var el = document.getElementById('auto-info'); if (!el) return;
+  var cb = document.getElementById('auto-salvar'); if (cb) cb.checked = autoSalvar;
+  var txt = '', cls = 'auto-info';
+  if (estadoCarga === 'erro' && sujo) { txt = 'Nao salvo (erro ao carregar)'; cls += ' pend'; }
+  else if (_salvando || (_timerSalvar && sujo)) { txt = 'Salvando...'; }
+  else if (sujo) { txt = 'Alteracoes nao salvas'; cls += ' pend'; }
+  else if (pendentePlanner) { txt = 'Salvo ' + ultimoSalvo + ' · nao enviado ao Planner'; cls += ' pend'; }
+  else if (ultimoSalvo) { txt = 'Salvo ' + ultimoSalvo; cls += ' ok'; }
+  el.textContent = txt; el.className = cls;
+}
+
+function marcarAlterado() {
+  sujo = true; pendentePlanner = true;
+  agendarSalvamento();
+  atualizarAutoInfo();
+}
+
 function agendarSalvamento() {
+  if (!autoSalvar || estadoCarga !== 'ok') { atualizarAutoInfo(); return; }
   if (_timerSalvar) clearTimeout(_timerSalvar);
-  _timerSalvar = setTimeout(function() {
-    salvarDados();
-  }, 2000);
+  _timerSalvar = setTimeout(function() { _timerSalvar = null; salvarDados(false); }, 1500);
+}
+
+function descarregarPendente() {
+  if (_timerSalvar) { clearTimeout(_timerSalvar); _timerSalvar = null; salvarDados(false); }
 }
 
 function showToast(msg, erro) {
@@ -450,70 +491,72 @@ function showToast(msg, erro) {
   setTimeout(function() { t.className = 'toast-msg' + (erro ? ' erro' : ''); }, 3500);
 }
 
-function salvarDados() {
-  setStatus('Salvando dados de ' + hojeFormatado + '...');
-  console.log('SALVAR - hoje:', hoje, 'meeiros:', meeiros.length, 'produtos:', produtos.length);
-  
-  // Primeiro apaga os registros do dia, depois insere os novos
-  fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + hoje, {
-    method: 'DELETE',
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY
-    }
-  }).then(function() {
-    // Salvar config do dia (meeiros e produtos usados)
-    var config = { meeiros: meeiros, produtos: produtos };
-    // Salva config silenciosamente
-    fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + hoje, {
-      method: 'DELETE',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    }).then(function() {
-      return fetch(SUPABASE_URL + '/rest/v1/coleta_config', {
-        method: 'POST',
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify([{ data: hoje, meeiros: JSON.stringify(meeiros), produtos: JSON.stringify(produtos) }])
-      });
-    }).catch(function(e){ console.log('config save error:', e); });
+function salvarDados(enviarPlanner) {
+  if (_timerSalvar) { clearTimeout(_timerSalvar); _timerSalvar = null; }
+  if (estadoCarga === 'carregando') {
+    if (enviarPlanner) showToast('Aguarde carregar os dados do dia.', true);
+    return;
+  }
+  var s = {
+    data: hoje, dataFmt: hojeFormatado,
+    meeiros: meeiros.slice(), produtos: produtos.slice(),
+    valores: JSON.parse(JSON.stringify(valores)),
+    planner: !!enviarPlanner
+  };
+  // uma entrada por data na fila: a mais recente substitui a anterior
+  for (var i = 0; i < _fila.length; i++) {
+    if (_fila[i].data === s.data) { if (_fila[i].planner) s.planner = true; _fila.splice(i, 1); break; }
+  }
+  _fila.push(s);
+  if (!_salvando) proximoSalvamento();
+  atualizarAutoInfo();
+}
 
-    var registros = [];
-    for (var mi = 0; mi < meeiros.length; mi++) {
-      var m = meeiros[mi];
-      for (var pi = 0; pi < produtos.length; pi++) {
-        var p = produtos[pi];
-        var v = parseFloat((valores[m] && valores[m][p]) || 0);
-        if (v > 0) registros.push({ data: hoje, meeiro: m, produto: p, quantidade: v });
-      }
+function proximoSalvamento() {
+  if (!_fila.length) { _salvando = false; atualizarAutoInfo(); return; }
+  _salvando = true;
+  var s = _fila.shift();
+  executarSalvamento(s).then(function(){ proximoSalvamento(); }, function(){ proximoSalvamento(); });
+}
+
+function executarSalvamento(s) {
+  var hd = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
+  var hdj = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+  var registros = [];
+  for (var mi = 0; mi < s.meeiros.length; mi++) {
+    var m = s.meeiros[mi];
+    for (var pi = 0; pi < s.produtos.length; pi++) {
+      var p = s.produtos[pi];
+      var v = parseFloat((s.valores[m] && s.valores[m][p]) || 0);
+      if (v > 0) registros.push({ data: s.data, meeiro: m, produto: p, quantidade: v });
     }
-    // Se nao tem valores ainda, salva apenas a config
-    if (registros.length === 0) {
-      setStatus('Configuracao salva!', 'ok');
-      showToast('✅ Meeiros e produtos salvos!');
-      return;
-    }
-    console.log('INSERINDO registros:', registros.length, JSON.stringify(registros.slice(0,2)));
-    return fetch(SUPABASE_URL + '/rest/v1/coleta', {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(registros)
-    });
-  }).then(function(res) {
-    if (!res) { console.log('SALVAR - res nulo'); return; }
-    console.log('SALVAR - status:', res.status);
-    if (res.ok || res.status === 201) {
+  }
+  if (s.planner) setStatus('Salvando dados de ' + s.dataFmt + '...');
+
+  function ok(r){ if (!r.ok && r.status !== 201) return r.text().then(function(t){ throw new Error(r.status + ' ' + t); }); return r; }
+
+  return fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + s.data, { method: 'DELETE', headers: hd }).then(ok)
+  .then(function(){
+    return fetch(SUPABASE_URL + '/rest/v1/coleta_config', { method: 'POST', headers: hdj,
+      body: JSON.stringify([{ data: s.data, meeiros: JSON.stringify(s.meeiros), produtos: JSON.stringify(s.produtos) }]) }).then(ok);
+  }).then(function(){
+    return fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + s.data, { method: 'DELETE', headers: hd }).then(ok);
+  }).then(function(){
+    if (!registros.length) return;
+    return fetch(SUPABASE_URL + '/rest/v1/coleta', { method: 'POST', headers: hdj, body: JSON.stringify(registros) }).then(ok);
+  }).then(function(){
+    ultimoSalvo = horaAgora();
+    if (s.data === hoje && !_timerSalvar && !_fila.some(function(f){ return f.data === hoje; })) sujo = false;
+    if (s.planner) {
       setStatus('Dados salvos! Sincronizando com Planner...', 'ok');
-      sincronizarPlanner();
-    } else {
-      res.text().then(function(t){ console.log('ERRO SALVAR:', t); });
-      setStatus('Erro ao salvar. Status: ' + res.status, 'err'); showToast('❌ Erro ao salvar. Tente novamente.', true);
+      return sincronizarPlanner(s);
     }
+    if (s.data === hoje) setStatus('Salvo automaticamente as ' + ultimoSalvo + ' (Planner ainda nao recebeu)', 'ok');
   }).catch(function(e) {
-    console.log('CATCH SALVAR:', e);
-    setStatus('Erro de conexao ao salvar.', 'err'); showToast('❌ Erro de conexao. Verifique o sinal.', true);
+    console.log('ERRO SALVAR:', e);
+    if (s.data === hoje) sujo = true;
+    setStatus('Erro ao salvar ' + s.dataFmt + '. Tentara de novo na proxima alteracao.', 'err');
+    showToast('❌ Erro ao salvar. Verifique o sinal.', true);
   });
 }
 
@@ -530,7 +573,7 @@ function renderProdTags() {
   for (var i=0;i<produtos.length;i++) html+='<span class="tag">'+produtos[i]+'<button class="tag-x" data-i="'+i+'">x</button></span>';
   el.innerHTML=html;
   var btns=el.getElementsByClassName('tag-x');
-  for (var j=0;j<btns.length;j++) btns[j].onclick=function(){ var idx=parseInt(this.getAttribute('data-i')); var nome=produtos[idx]; produtos.splice(idx,1); for(var m in valores){if(valores[m])delete valores[m][nome];} render(); };
+  for (var j=0;j<btns.length;j++) btns[j].onclick=function(){ var idx=parseInt(this.getAttribute('data-i')); var nome=produtos[idx]; produtos.splice(idx,1); for(var m in valores){if(valores[m])delete valores[m][nome];} render(); marcarAlterado(); };
 }
 
 function renderMeeiros() {
@@ -551,14 +594,14 @@ function renderMeeiros() {
   }
   el.innerHTML=html;
   var delBtns=el.getElementsByClassName('del-btn');
-  for (var d=0;d<delBtns.length;d++) delBtns[d].onclick=function(){ var idx=parseInt(this.getAttribute('data-mi')); meeiros.splice(idx,1); render(); };
+  for (var d=0;d<delBtns.length;d++) delBtns[d].onclick=function(){ var idx=parseInt(this.getAttribute('data-mi')); meeiros.splice(idx,1); render(); marcarAlterado(); };
   var inputs=el.querySelectorAll('input[type="number"]');
   for (var k=0;k<inputs.length;k++) inputs[k].oninput=function(){
     var mi2=parseInt(this.getAttribute('data-mi')); var pi2=parseInt(this.getAttribute('data-pi'));
     var m2=meeiros[mi2]; var p2=produtos[pi2];
     if(!valores[m2])valores[m2]={};
     valores[m2][p2]=this.value===''?'':(parseFloat(this.value)||0);
-    renderTotais();
+    renderTotais(); marcarAlterado();
   };
 }
 
@@ -676,11 +719,11 @@ function alternarProdutoPlanner(nome) {
   var idx = idxProduto(nome);
   if (idx === -1) { produtos.push(nome); }
   else { var antigo = produtos[idx]; produtos.splice(idx, 1); for (var m in valores) { if (valores[m]) delete valores[m][antigo]; } }
-  render(); agendarSalvamento();
+  render(); marcarAlterado();
 }
 function adicionarTodosPlanner() {
   for (var i = 0; i < plannerProdutos.length; i++) { if (idxProduto(plannerProdutos[i].nome) === -1) produtos.push(plannerProdutos[i].nome); }
-  render(); agendarSalvamento();
+  render(); marcarAlterado();
 }
 
 function normalizar(str) {
@@ -701,63 +744,46 @@ function buscarIdProdutoPlanner(nomeProduto) {
   return null;
 }
 
-function sincronizarPlanner() {
+function sincronizarPlanner(s) {
   var totais = {};
-  for (var pi = 0; pi < produtos.length; pi++) {
-    var p = produtos[pi];
+  for (var pi = 0; pi < s.produtos.length; pi++) {
+    var p = s.produtos[pi];
     var plannerProdId = buscarIdProdutoPlanner(p);
     if (!plannerProdId) continue;
     var soma = 0;
-    for (var mi = 0; mi < meeiros.length; mi++) {
-      soma += parseFloat((valores[meeiros[mi]] && valores[meeiros[mi]][p]) || 0);
+    for (var mi = 0; mi < s.meeiros.length; mi++) {
+      soma += parseFloat((s.valores[s.meeiros[mi]] && s.valores[s.meeiros[mi]][p]) || 0);
     }
     if (soma > 0) totais[plannerProdId] = soma;
   }
+  function fimOk(msg){ if (s.data === hoje && !sujo) pendentePlanner = false; setStatus(msg, 'ok'); showToast('✅ Salvo e enviado ao Planner!'); }
 
   if (Object.keys(totais).length === 0) {
-    setStatus('Dados salvos!', 'ok'); showToast('✅ Dados salvos com sucesso!');
-    return;
+    fimOk('Dados salvos! Nada para enviar ao Planner.');
+    return Promise.resolve();
   }
-
-  fetch(SUPABASE_URL + '/rest/v1/entradas?data=eq.' + hoje + '&fornecedor_id=eq.' + PLANNER_FORNECEDOR_ID, {
-    method: 'DELETE',
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY
-    }
+  var hd = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
+  return fetch(SUPABASE_URL + '/rest/v1/entradas?data=eq.' + s.data + '&fornecedor_id=eq.' + PLANNER_FORNECEDOR_ID, {
+    method: 'DELETE', headers: hd
   }).then(function() {
     var rows = [];
-    for (var prodId in totais) {
-      rows.push({
-        data: hoje,
-        fornecedor_id: PLANNER_FORNECEDOR_ID,
-        produto_id: prodId,
-        quantidade: totais[prodId]
-      });
-    }
+    for (var prodId in totais) rows.push({ data: s.data, fornecedor_id: PLANNER_FORNECEDOR_ID, produto_id: prodId, quantidade: totais[prodId] });
     return fetch(SUPABASE_URL + '/rest/v1/entradas', {
       method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      },
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify(rows)
     });
   }).then(function(res) {
-    if (res && (res.ok || res.status === 201)) {
-      setStatus('Dados salvos e sincronizados com o Planner!', 'ok'); showToast('✅ Salvo e enviado ao Planner!');
-    } else {
-      setStatus('Dados salvos! Erro ao sincronizar com Planner.', 'err'); showToast('✅ Dados salvos! (Planner com erro)', true);
-    }
+    if (res && (res.ok || res.status === 201)) fimOk('Dados salvos e sincronizados com o Planner!');
+    else { setStatus('Dados salvos! Erro ao sincronizar com Planner.', 'err'); showToast('✅ Dados salvos! (Planner com erro)', true); }
   }).catch(function() {
     setStatus('Dados salvos! Erro de conexao com Planner.', 'err'); showToast('✅ Dados salvos! (sem conexao Planner)', true);
   });
 }
 
-function addProduto(){var inp=document.getElementById('new-prod');var n=inp.value.trim();if(!n)return;for(var i=0;i<produtos.length;i++){if(produtos[i]===n){inp.value='';return;}}produtos.push(n);inp.value='';render();agendarSalvamento();}
-function addMeeiro(){var inp=document.getElementById('new-meeiro');var n=inp.value.trim();if(!n)return;for(var i=0;i<meeiros.length;i++){if(meeiros[i]===n){inp.value='';return;}}meeiros.push(n);inp.value='';render();agendarSalvamento();}
-function limparValores(){valores={};render();}
+function addProduto(){var inp=document.getElementById('new-prod');var n=inp.value.trim();if(!n)return;for(var i=0;i<produtos.length;i++){if(produtos[i]===n){inp.value='';return;}}produtos.push(n);inp.value='';render();marcarAlterado();}
+function addMeeiro(){var inp=document.getElementById('new-meeiro');var n=inp.value.trim();if(!n)return;for(var i=0;i<meeiros.length;i++){if(meeiros[i]===n){inp.value='';return;}}meeiros.push(n);inp.value='';render();marcarAlterado();}
+function limparValores(){if(autoSalvar&&!confirm('Apagar todos os valores de '+hojeFormatado+'? Com o salvamento automatico ligado, isso apaga tambem no banco.'))return;valores={};render();marcarAlterado();}
 
 function gerarCSV(){
   var csv='Data,Meeiro,'+produtos.join(',')+',Total\n';
@@ -773,8 +799,17 @@ document.getElementById('btn-limpar').onclick=limparValores;
 document.getElementById('btn-planner-todos').onclick=adicionarTodosPlanner;
 document.getElementById('btn-planner-reload').onclick=carregarProdutosPlanner;
 var btnSalvar = document.getElementById('btn-salvar');
-btnSalvar.addEventListener('click', salvarDados);
-btnSalvar.addEventListener('touchend', function(e){ e.preventDefault(); salvarDados(); });
+btnSalvar.addEventListener('click', function(){ salvarDados(true); });
+btnSalvar.addEventListener('touchend', function(e){ e.preventDefault(); salvarDados(true); });
+document.getElementById('auto-salvar').addEventListener('change', function(){
+  autoSalvar = this.checked;
+  try { localStorage.setItem('coletaAutoSalvar', autoSalvar ? '1' : '0'); } catch(e){}
+  if (autoSalvar && sujo) agendarSalvamento();
+  atualizarAutoInfo();
+});
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') descarregarPendente(); });
+window.addEventListener('pagehide', descarregarPendente);
+window.addEventListener('beforeunload', function(e){ if (sujo || _salvando) { descarregarPendente(); e.preventDefault(); e.returnValue = ''; } });
 document.getElementById('btn-csv').onclick=function(){document.getElementById('csv-text').value=gerarCSV();document.getElementById('csv-modal').className='modal-overlay open';};
 document.getElementById('btn-fechar-modal').onclick=function(){document.getElementById('csv-modal').className='modal-overlay';};
 document.getElementById('btn-copy-csv').onclick=function(){var ta=document.getElementById('csv-text');ta.select();try{document.execCommand('copy');document.getElementById('btn-copy-csv').textContent='Copiado!';setTimeout(function(){document.getElementById('btn-copy-csv').textContent='Copiar tudo';},2000);}catch(e){}};
@@ -789,6 +824,9 @@ document.getElementById('date-sub').textContent=lbl.charAt(0).toUpperCase()+lbl.
 
 document.getElementById('input-data').onchange = function() {
   if (!this.value) return;
+  descarregarPendente();
+  if (pendentePlanner) showToast('Coleta de ' + hojeFormatado + ' salva, mas NAO enviada ao Planner.', true);
+  pendentePlanner = false; ultimoSalvo = '';
   hoje = this.value;
   var partes = hoje.split('-');
   hojeFormatado = partes[2] + '/' + partes[1] + '/' + partes[0];
