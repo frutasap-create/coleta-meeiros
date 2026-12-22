@@ -132,14 +132,11 @@ body{background:var(--g-fundo-solido);color:var(--texto);}
 .tag{background:var(--g-tile);border:1px solid var(--g-border);color:var(--texto);}
 .tag-x{color:var(--g-acc);}
 
-.add-row input,.pf input,.modal-box textarea,#divisor-input{background:var(--g-input);border:1.5px solid var(--g-border);color:var(--texto);}
+.add-row input,.pf input,.modal-box textarea{background:var(--g-input);border:1.5px solid var(--g-border);color:var(--texto);}
 .add-row input::placeholder,.pf input::placeholder{color:var(--muda);}
-.add-row input:focus,.pf input:focus,#divisor-input:focus{border-color:#22d3ee;background:var(--g-input);box-shadow:0 0 0 3px rgba(59,130,246,.25);outline:none;}
+.add-row input:focus,.pf input:focus{border-color:#22d3ee;background:var(--g-input);box-shadow:0 0 0 3px rgba(59,130,246,.25);outline:none;}
 button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 .pf label{color:var(--muda);}
-.div-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.div-txt{font-size:14px;color:var(--muda);}
-#divisor-input{width:70px;border-radius:8px;padding:8px;font-size:18px;font-weight:700;color:var(--g-acc);text-align:center;-webkit-appearance:none;}
 
 .btn-g{background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 4px 14px rgba(37,99,235,.35);}
 .btn-g:hover{filter:brightness(1.1);box-shadow:0 4px 20px rgba(124,58,237,.5);}
@@ -214,7 +211,7 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 }
 :root[data-vidro]:not([data-theme=light]) body{font-family:'Inter','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
 :root[data-vidro]:not([data-theme=light]) button,:root[data-vidro]:not([data-theme=light]) input,:root[data-vidro]:not([data-theme=light]) textarea{font-family:inherit;}
-:root[data-vidro]:not([data-theme=light]) .m-name,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .m-total-box,:root[data-vidro]:not([data-theme=light]) .tc .tv,:root[data-vidro]:not([data-theme=light]) #divisor-input,:root[data-vidro]:not([data-theme=light]) .date-badge{font-variant-numeric:tabular-nums;}
+:root[data-vidro]:not([data-theme=light]) .m-name,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .m-total-box,:root[data-vidro]:not([data-theme=light]) .tc .tv,:root[data-vidro]:not([data-theme=light]) .date-badge{font-variant-numeric:tabular-nums;}
 
 :root[data-vidro]:not([data-theme=light]) .header{background:var(--g-header);-webkit-backdrop-filter:var(--mf-blur);backdrop-filter:var(--mf-blur);border-bottom:1px solid var(--g-line);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 8px 30px rgba(0,0,0,.35);}
 :root[data-vidro]:not([data-theme=light]) .logo{background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.45);color:#a5f3fc;box-shadow:0 0 20px rgba(34,211,238,.18);}
@@ -232,10 +229,10 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 :root[data-vidro]:not([data-theme=light]) .tag{background:rgba(255,255,255,.05);border:1px solid var(--g-border);}
 :root[data-vidro]:not([data-theme=light]) .avatar{box-shadow:0 0 0 1px rgba(255,255,255,.18);}
 
-:root[data-vidro]:not([data-theme=light]) .add-row input,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .modal-box textarea,:root[data-vidro]:not([data-theme=light]) #divisor-input{
+:root[data-vidro]:not([data-theme=light]) .add-row input,:root[data-vidro]:not([data-theme=light]) .pf input,:root[data-vidro]:not([data-theme=light]) .modal-box textarea{
   background:var(--g-input);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--texto);}
 :root[data-vidro]:not([data-theme=light]) .add-row input:hover,:root[data-vidro]:not([data-theme=light]) .pf input:hover{border-color:rgba(255,255,255,.22);}
-:root[data-vidro]:not([data-theme=light]) .add-row input:focus,:root[data-vidro]:not([data-theme=light]) .pf input:focus,:root[data-vidro]:not([data-theme=light]) #divisor-input:focus{
+:root[data-vidro]:not([data-theme=light]) .add-row input:focus,:root[data-vidro]:not([data-theme=light]) .pf input:focus{
   border-color:#22d3ee;background:rgba(2,6,15,.75);box-shadow:0 0 0 3px rgba(34,211,238,.18),0 0 18px rgba(34,211,238,.12);}
 
 :root[data-vidro]:not([data-theme=light]) .btn-g{background:linear-gradient(135deg,rgba(59,130,246,.90),rgba(34,211,238,.80));border:1px solid rgba(255,255,255,.22);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 28px rgba(34,211,238,.20);}
@@ -283,7 +280,6 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 :root[data-theme=light] .auto-info.ok{color:#047857;}
 :root[data-theme=light] .auto-info.pend{color:#b45309;}
 /* ===== PREVIA DE VOLUME (por meeiro) ===== */
-.previa{border-top:1px solid var(--g-line);}
 .previa-tog{display:flex;align-items:center;gap:8px;width:100%;padding:12px;background:none;border:none;color:var(--texto);font-size:14px;font-weight:600;text-align:left;cursor:pointer;-webkit-appearance:none;}
 .previa-tog svg{width:16px;height:16px;min-width:16px;color:var(--g-acc);transition:transform .2s;}
 .previa-tog[aria-expanded=true] svg{transform:rotate(90deg);}
@@ -292,6 +288,8 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 .previa-caixotes{padding:0 12px 10px;}
 .previa-caixotes input{max-width:140px;display:block;}
 .previa-sub{padding:0 12px 6px;font-size:12px;color:var(--muda);}
+.previa-nome{font-weight:500;color:var(--muda);}
+.previa-tog[aria-expanded=true] .previa-res.so-fechado{display:none;}
 .previa-tot{padding:0 12px 12px;}
 .previa-tot .totais-grid{margin-top:0;}
 </style>
@@ -340,15 +338,6 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
     <div class="add-row">
       <input type="text" id="new-meeiro" placeholder="Nome do meeiro..." maxlength="30" autocomplete="off">
       <button class="btn-g" id="btn-add-meeiro">+ Meeiro</button>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:10px;">
-    <div class="sec-label"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01M16 14v4"/></svg></span>Divisor de Caixotes</div>
-    <div class="div-row">
-      <span class="div-txt">Unidades por caixote:</span>
-      <input type="number" id="divisor-input" min="1" value="1" inputmode="numeric" />
-      <span class="div-txt">unidades = 1 caixote</span>
     </div>
   </div>
 
@@ -405,7 +394,6 @@ var produtos = [];
 var meeiros  = [];
 var valores  = {};
 var previas  = {}; // previa de volume: { meeiro: { caixotes: 5, itens: { produto: qtdPorCaixote } } }
-var divisor  = 1;
 var dataAtual = new Date();
 function isoLocal(d){ return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 var hoje = isoLocal(dataAtual);
@@ -450,7 +438,9 @@ function carregarDados() {
     previas = lerPrevias(diaCarga, cfg[0]);
     estadoCarga = 'ok';
     setStatus(dados.length ? 'Dados de ' + hojeFormatado + ' carregados!' : 'Nenhum dado salvo para ' + hojeFormatado + '.', 'ok');
-    render(); atualizarAutoInfo();
+    var mudou = false;
+    for (var k = 0; k < meeiros.length; k++) { if (calcPrevia(meeiros[k]).total > 0 && aplicarPrevia(meeiros[k])) mudou = true; }
+    render(); if (mudou) marcarAlterado(); atualizarAutoInfo();
   }).catch(function(e) {
     if (diaCarga !== hoje) return;
     estadoCarga = 'erro';
@@ -485,9 +475,8 @@ function atualizarAutoInfo() {
   el.textContent = txt; el.className = cls;
 }
 
-// soPrevia: a previa nao vai para o Planner, entao nao marca envio pendente
-function marcarAlterado(soPrevia) {
-  sujo = true; if (soPrevia !== true) pendentePlanner = true;
+function marcarAlterado() {
+  sujo = true; pendentePlanner = true;
   agendarSalvamento();
   atualizarAutoInfo();
 }
@@ -604,39 +593,23 @@ function renderMeeiros() {
   if (!meeiros.length){el.innerHTML='<div class="empty">Nenhum meeiro cadastrado.</div>';return;}
   var html='';
   for (var mi=0;mi<meeiros.length;mi++) {
-    var m=meeiros[mi]; var c=colorIdx(m); var fields='';
-    if (produtos.length) {
-      for (var pi=0;pi<produtos.length;pi++) {
-        var p=produtos[pi];
-        var val=(valores[m]&&valores[m][p]!==undefined&&valores[m][p]!=='')?valores[m][p]:'';
-        fields+='<div class="pf"><label>'+p+'</label><input type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="'+val+'" data-mi="'+mi+'" data-pi="'+pi+'"></div>';
-      }
-      fields+='<div class="pf"><label>Total | Caixotes</label><div class="m-total-box" id="total-'+mi+'">0 | 0 cx</div></div>';
-    } else { fields='<span style="font-size:13px;color:#aaa;padding:8px 0;display:block">Adicione produtos acima.</span>'; }
-    html+='<div class="meeiro-card"><div class="m-header"><div class="avatar" style="background:'+BGCOLORS[c]+';color:'+TXCOLORS[c]+'">'+ini(m)+'</div><span class="m-name">'+m+'</span><button class="del-btn" data-mi="'+mi+'">&#x1F5D1;</button></div><div class="prods-grid">'+fields+'</div>'+htmlPrevia(mi)+'</div>';
+    var m=meeiros[mi]; var c=colorIdx(m);
+    var fields=produtos.length?'':'<div class="prods-grid"><span style="font-size:13px;color:#aaa;padding:8px 0;display:block">Adicione produtos acima.</span></div>';
+    html+='<div class="meeiro-card"><div class="m-header"><div class="avatar" style="background:'+BGCOLORS[c]+';color:'+TXCOLORS[c]+'">'+ini(m)+'</div><span class="m-name">'+m+'</span><button class="del-btn" data-mi="'+mi+'">&#x1F5D1;</button></div>'+fields+htmlPrevia(mi)+'</div>';
   }
   el.innerHTML=html;
   var delBtns=el.getElementsByClassName('del-btn');
   for (var d=0;d<delBtns.length;d++) delBtns[d].onclick=function(){ var idx=parseInt(this.getAttribute('data-mi')); meeiros.splice(idx,1); render(); marcarAlterado(); };
-  var inputs=el.querySelectorAll('.meeiro-card > .prods-grid input[type="number"]');
-  for (var k=0;k<inputs.length;k++) inputs[k].oninput=function(){
-    var mi2=parseInt(this.getAttribute('data-mi')); var pi2=parseInt(this.getAttribute('data-pi'));
-    var m2=meeiros[mi2]; var p2=produtos[pi2];
-    if(!valores[m2])valores[m2]={};
-    valores[m2][p2]=this.value===''?'':(parseFloat(this.value)||0);
-    renderTotais(); marcarAlterado();
-  };
   ligarPrevias(el);
 }
 
 /* ===== PREVIA DE VOLUME =====
-   Estimativa por meeiro: caixotes colhidos x quantidade de cada morango por caixote.
-   E so uma previa: nao entra nos totais do dia, no CSV nem no Planner.
-   Gravada na coluna coleta_config.previa. Enquanto a coluna nao existir no banco,
-   fica guardada neste aparelho (localStorage). */
+   Quantidade de cada meeiro = caixotes colhidos x quantidade de cada morango por caixote.
+   O resultado vai para "valores", que alimenta os totais do dia, os graficos, o CSV, a
+   tabela coleta e o envio ao Planner. O que foi digitado (caixotes e quantidade por
+   caixote) fica na coluna coleta_config.previa; se a coluna nao existir, no localStorage. */
 var previaNoBanco = null;   // null = ainda nao verificado
 var previaAberta = {};      // quais meeiros estao com a previa aberta na tela
-
 function numPrevia(v) { return Math.max(0, parseFloat(v) || 0); }
 function fmtPrevia(v) { return v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
 
@@ -664,23 +637,35 @@ function previasDoDia() {
   return out;
 }
 
+// Passa o calculo da previa do meeiro para "valores". Devolve true se algo mudou.
+function aplicarPrevia(m) {
+  var pv = previas[m] || {}, cx = numPrevia(pv.caixotes), mudou = false;
+  if (!valores[m]) valores[m] = {};
+  for (var i = 0; i < produtos.length; i++) {
+    var q = totalItem(cx, pv.itens && pv.itens[produtos[i]]);
+    if (numPrevia(valores[m][produtos[i]]) !== q) mudou = true;
+    valores[m][produtos[i]] = q;
+  }
+  return mudou;
+}
+
 function previaAlterada() {
   if (previaNoBanco === false) {
     try { localStorage.setItem('coletaPrevia:' + hoje, JSON.stringify(previasDoDia())); } catch(e){}
-    return;
   }
-  marcarAlterado(true);
+  marcarAlterado();
 }
 
 function removerProdutoPrevia(nome) {
   for (var m in previas) { if (previas[m] && previas[m].itens) delete previas[m].itens[nome]; }
-  if (previaNoBanco === false) previaAlterada();
 }
+
+function totalItem(cx, q) { return Math.round(cx * numPrevia(q) * 100) / 100; }
 
 function calcPrevia(m) {
   var pv = previas[m] || {}, cx = numPrevia(pv.caixotes), r = { caixotes: cx, itens: [], total: 0 };
   for (var i = 0; i < produtos.length; i++) {
-    var t = cx * numPrevia(pv.itens && pv.itens[produtos[i]]);
+    var t = totalItem(cx, pv.itens && pv.itens[produtos[i]]);
     if (t > 0) { r.itens.push({ nome: produtos[i], total: t }); r.total += t; }
   }
   return r;
@@ -688,11 +673,12 @@ function calcPrevia(m) {
 
 function htmlPrevia(mi) {
   if (!produtos.length) return '';
-  var m = meeiros[mi], pv = previas[m] || {}, itens = pv.itens || {}, ab = !!previaAberta[m];
+  var m = meeiros[mi], pv = previas[m] || {}, itens = pv.itens || {}, ab = !!previaAberta[m], antiga = contagemAntiga(m);
   var h = '<div class="previa"><button type="button" class="previa-tog" data-mi="' + mi + '" aria-expanded="' + ab + '" aria-controls="previa-' + mi + '">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
-    'Prévia de volume<span class="previa-res" id="previa-res-' + mi + '">' + resumoPrevia(m) + '</span></button>' +
+    '<span>Prévia de volume <span class="previa-nome">' + m + '</span></span><span class="previa-res so-fechado" id="previa-res-' + mi + '">' + resumoPrevia(m) + '</span></button>' +
     '<div id="previa-' + mi + '"' + (ab ? '' : ' hidden') + '>' +
+    (antiga.total > 0 ? '<div class="previa-sub">Já lançado sem prévia: ' + antiga.txt.join(', ') + '. Preencher abaixo substitui.</div>' : '') +
     '<div class="pf previa-caixotes"><label for="pvc-' + mi + '">Quant. caixotes</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="pvc-' + mi + '" data-mi="' + mi + '" value="' + (numPrevia(pv.caixotes) || '') + '"></div>' +
     '<div class="previa-sub">Quantidade em cada caixote:</div><div class="prods-grid">';
   for (var i = 0; i < produtos.length; i++) {
@@ -702,9 +688,21 @@ function htmlPrevia(mi) {
     (previaNoBanco === false ? '<div class="previa-sub">Guardada só neste aparelho (falta criar a coluna no banco).</div>' : '') + '</div></div>';
 }
 
+// Dias lancados antes da previa: quantidade digitada direto, sem caixotes
+function contagemAntiga(m) {
+  var r = { total: 0, txt: [] }, pv = previas[m];
+  if (pv && (numPrevia(pv.caixotes) > 0 || Object.keys(pv.itens || {}).length)) return r;
+  for (var i = 0; i < produtos.length; i++) {
+    var v = numPrevia(valores[m] && valores[m][produtos[i]]);
+    if (v > 0) { r.total += v; r.txt.push(produtos[i] + ' ' + fmtPrevia(v)); }
+  }
+  return r;
+}
+
 function resumoPrevia(m) {
   var r = calcPrevia(m);
-  return r.total > 0 ? fmtPrevia(r.total) + ' cx' : '';
+  if (!r.caixotes) { var a = contagemAntiga(m); return a.total > 0 ? fmtPrevia(a.total) + ' cx' : ''; }
+  return fmtPrevia(r.caixotes) + (r.caixotes === 1 ? ' caixote' : ' caixotes') + ' · ' + fmtPrevia(r.total) + ' cx';
 }
 
 function totaisPrevia(m) {
@@ -730,6 +728,7 @@ function ligarPrevias(el) {
     else previas[m].itens[produtos[pi]] = numPrevia(this.value);
     document.getElementById('previa-res-' + mi).textContent = resumoPrevia(m);
     document.getElementById('previa-tot-' + mi).innerHTML = totaisPrevia(m);
+    aplicarPrevia(m); renderTotais();
     previaAlterada();
   };
 }
@@ -748,15 +747,6 @@ function renderTotais() {
     for(var pi=0;pi<produtos.length;pi++) html+='<div class="tc"><div class="tl">'+produtos[pi]+'</div><div class="tv">'+fmt(data.totais[pi])+'</div></div>';
     html+='<div class="tc geral"><div class="tl">Total Geral</div><div class="tv">'+fmt(data.geral)+'</div></div>';
     el.innerHTML=html;
-  }
-  for(var mi2=0;mi2<meeiros.length;mi2++){
-    var m2=meeiros[mi2]; var t=0;
-    for(var pi2=0;pi2<produtos.length;pi2++) t+=parseFloat((valores[m2]&&valores[m2][produtos[pi2]])||0);
-    var el2=document.getElementById('total-'+mi2);
-    var divEl = document.getElementById('divisor-input');
-    var divVal = divEl ? (parseFloat(divEl.value) || 1) : 1;
-    var cx = divVal > 0 ? fmt(t / divVal) : 0;
-    if(el2) el2.textContent = fmt(t) + ' | ' + cx + ' cx';
   }
   drawPizzaChart(data);
   drawLucroChart(data.geral);
@@ -883,6 +873,7 @@ function sincronizarPlanner(s) {
     for (var mi = 0; mi < s.meeiros.length; mi++) {
       soma += parseFloat((s.valores[s.meeiros[mi]] && s.valores[s.meeiros[mi]][p]) || 0);
     }
+    soma = Math.round(soma); // entradas.quantidade so aceita numero inteiro
     if (soma > 0) totais[plannerProdId] = soma;
   }
   function fimOk(msg){ if (s.data === hoje && !sujo) pendentePlanner = false; setStatus(msg, 'ok'); showToast('✅ Salvo e enviado ao Planner!'); }
@@ -912,7 +903,7 @@ function sincronizarPlanner(s) {
 
 function addProduto(){var inp=document.getElementById('new-prod');var n=inp.value.trim();if(!n)return;for(var i=0;i<produtos.length;i++){if(produtos[i]===n){inp.value='';return;}}produtos.push(n);inp.value='';render();marcarAlterado();}
 function addMeeiro(){var inp=document.getElementById('new-meeiro');var n=inp.value.trim();if(!n)return;for(var i=0;i<meeiros.length;i++){if(meeiros[i]===n){inp.value='';return;}}meeiros.push(n);inp.value='';render();marcarAlterado();}
-function limparValores(){if(autoSalvar&&!confirm('Apagar todos os valores e previas de '+hojeFormatado+'? Com o salvamento automatico ligado, isso apaga tambem no banco.'))return;valores={};previas={};if(previaNoBanco===false)previaAlterada();render();marcarAlterado();}
+function limparValores(){if(autoSalvar&&!confirm('Apagar todos os valores e previas de '+hojeFormatado+'? Com o salvamento automatico ligado, isso apaga tambem no banco.'))return;valores={};previas={};render();previaAlterada();}
 
 function gerarCSV(){
   var csv='Data,Meeiro,'+produtos.join(',')+',Total\n';
@@ -962,15 +953,6 @@ document.getElementById('input-data').onchange = function() {
   document.getElementById('date-badge').textContent = hojeFormatado;
   valores = {}; previas = {};
   render();
-  var divisorInp = document.getElementById('divisor-input');
-divisorInp.addEventListener('input', function() {
-  divisor = parseFloat(this.value) || 1;
-  renderTotais();
-});
-divisorInp.addEventListener('change', function() {
-  divisor = parseFloat(this.value) || 1;
-  renderTotais();
-});
 
 carregarProdutosPlanner();
 carregarDados();
