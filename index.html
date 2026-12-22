@@ -282,6 +282,18 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 .auto-info.ok{color:#34d399;}
 :root[data-theme=light] .auto-info.ok{color:#047857;}
 :root[data-theme=light] .auto-info.pend{color:#b45309;}
+/* ===== PREVIA DE VOLUME (por meeiro) ===== */
+.previa{border-top:1px solid var(--g-line);}
+.previa-tog{display:flex;align-items:center;gap:8px;width:100%;padding:12px;background:none;border:none;color:var(--texto);font-size:14px;font-weight:600;text-align:left;cursor:pointer;-webkit-appearance:none;}
+.previa-tog svg{width:16px;height:16px;min-width:16px;color:var(--g-acc);transition:transform .2s;}
+.previa-tog[aria-expanded=true] svg{transform:rotate(90deg);}
+.previa-res{margin-left:auto;font-size:13px;font-weight:700;color:var(--g-acc);font-variant-numeric:tabular-nums;text-align:right;}
+.previa .prods-grid{padding-top:0;align-items:end;}
+.previa-caixotes{padding:0 12px 10px;}
+.previa-caixotes input{max-width:140px;display:block;}
+.previa-sub{padding:0 12px 6px;font-size:12px;color:var(--muda);}
+.previa-tot{padding:0 12px 12px;}
+.previa-tot .totais-grid{margin-top:0;}
 </style>
 </head>
 <body>
@@ -392,6 +404,7 @@ var CHART_COLORS = ['#2e7d32','#f39200','#1565c0','#c62828','#6a1b9a','#00838f',
 var produtos = [];
 var meeiros  = [];
 var valores  = {};
+var previas  = {}; // previa de volume: { meeiro: { caixotes: 5, itens: { produto: qtdPorCaixote } } }
 var divisor  = 1;
 var dataAtual = new Date();
 function isoLocal(d){ return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
@@ -415,7 +428,9 @@ function carregarDados() {
   setStatus('Carregando dados de ' + hojeFormatado + '...');
   Promise.all([
     fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + diaCarga + '&select=*', { headers: hd }).then(function(r){ return r.json(); }),
-    fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + diaCarga + '&select=*', { headers: hd }).then(function(r){ return r.json(); })
+    fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + diaCarga + '&select=*', { headers: hd }).then(function(r){ return r.json(); }),
+    // A coluna "previa" ja existe no banco? (400 = ainda nao rodou o SQL)
+    fetch(SUPABASE_URL + '/rest/v1/coleta_config?select=previa&limit=1', { headers: hd }).then(function(r){ if (r.ok) return true; if (r.status === 400) return false; throw new Error('resposta invalida'); })
   ]).then(function(res) {
     if (diaCarga !== hoje) return;
     var dados = res[0], cfg = res[1];
@@ -431,6 +446,8 @@ function carregarDados() {
       try { meeiros = JSON.parse(cfg[0].meeiros) || []; } catch(e){ meeiros = []; }
       try { produtos = JSON.parse(cfg[0].produtos) || []; } catch(e){ produtos = []; }
     }
+    previaNoBanco = res[2];
+    previas = lerPrevias(diaCarga, cfg[0]);
     estadoCarga = 'ok';
     setStatus(dados.length ? 'Dados de ' + hojeFormatado + ' carregados!' : 'Nenhum dado salvo para ' + hojeFormatado + '.', 'ok');
     render(); atualizarAutoInfo();
@@ -468,8 +485,9 @@ function atualizarAutoInfo() {
   el.textContent = txt; el.className = cls;
 }
 
-function marcarAlterado() {
-  sujo = true; pendentePlanner = true;
+// soPrevia: a previa nao vai para o Planner, entao nao marca envio pendente
+function marcarAlterado(soPrevia) {
+  sujo = true; if (soPrevia !== true) pendentePlanner = true;
   agendarSalvamento();
   atualizarAutoInfo();
 }
@@ -501,6 +519,7 @@ function salvarDados(enviarPlanner) {
     data: hoje, dataFmt: hojeFormatado,
     meeiros: meeiros.slice(), produtos: produtos.slice(),
     valores: JSON.parse(JSON.stringify(valores)),
+    previa: previaNoBanco ? JSON.stringify(previasDoDia()) : null,
     planner: !!enviarPlanner
   };
   // uma entrada por data na fila: a mais recente substitui a anterior
@@ -535,11 +554,15 @@ function executarSalvamento(s) {
 
   function ok(r){ if (!r.ok && r.status !== 201) return r.text().then(function(t){ throw new Error(r.status + ' ' + t); }); return r; }
 
+  var config = { data: s.data, meeiros: JSON.stringify(s.meeiros), produtos: JSON.stringify(s.produtos) };
+  if (s.previa !== null) config.previa = s.previa;
+
   return fetch(SUPABASE_URL + '/rest/v1/coleta_config?data=eq.' + s.data, { method: 'DELETE', headers: hd }).then(ok)
   .then(function(){
     return fetch(SUPABASE_URL + '/rest/v1/coleta_config', { method: 'POST', headers: hdj,
-      body: JSON.stringify([{ data: s.data, meeiros: JSON.stringify(s.meeiros), produtos: JSON.stringify(s.produtos) }]) }).then(ok);
+      body: JSON.stringify([config]) }).then(ok);
   }).then(function(){
+    if (s.previa !== null) { try { localStorage.removeItem('coletaPrevia:' + s.data); } catch(e){} }
     return fetch(SUPABASE_URL + '/rest/v1/coleta?data=eq.' + s.data, { method: 'DELETE', headers: hd }).then(ok);
   }).then(function(){
     if (!registros.length) return;
@@ -551,7 +574,7 @@ function executarSalvamento(s) {
       setStatus('Dados salvos! Sincronizando com Planner...', 'ok');
       return sincronizarPlanner(s);
     }
-    if (s.data === hoje) setStatus('Salvo automaticamente as ' + ultimoSalvo + ' (Planner ainda nao recebeu)', 'ok');
+    if (s.data === hoje) setStatus('Salvo automaticamente as ' + ultimoSalvo + (pendentePlanner ? ' (Planner ainda nao recebeu)' : ''), 'ok');
   }).catch(function(e) {
     console.log('ERRO SALVAR:', e);
     if (s.data === hoje) sujo = true;
@@ -573,7 +596,7 @@ function renderProdTags() {
   for (var i=0;i<produtos.length;i++) html+='<span class="tag">'+produtos[i]+'<button class="tag-x" data-i="'+i+'">x</button></span>';
   el.innerHTML=html;
   var btns=el.getElementsByClassName('tag-x');
-  for (var j=0;j<btns.length;j++) btns[j].onclick=function(){ var idx=parseInt(this.getAttribute('data-i')); var nome=produtos[idx]; produtos.splice(idx,1); for(var m in valores){if(valores[m])delete valores[m][nome];} render(); marcarAlterado(); };
+  for (var j=0;j<btns.length;j++) btns[j].onclick=function(){ var idx=parseInt(this.getAttribute('data-i')); var nome=produtos[idx]; produtos.splice(idx,1); for(var m in valores){if(valores[m])delete valores[m][nome];} removerProdutoPrevia(nome); render(); marcarAlterado(); };
 }
 
 function renderMeeiros() {
@@ -590,18 +613,124 @@ function renderMeeiros() {
       }
       fields+='<div class="pf"><label>Total | Caixotes</label><div class="m-total-box" id="total-'+mi+'">0 | 0 cx</div></div>';
     } else { fields='<span style="font-size:13px;color:#aaa;padding:8px 0;display:block">Adicione produtos acima.</span>'; }
-    html+='<div class="meeiro-card"><div class="m-header"><div class="avatar" style="background:'+BGCOLORS[c]+';color:'+TXCOLORS[c]+'">'+ini(m)+'</div><span class="m-name">'+m+'</span><button class="del-btn" data-mi="'+mi+'">&#x1F5D1;</button></div><div class="prods-grid">'+fields+'</div></div>';
+    html+='<div class="meeiro-card"><div class="m-header"><div class="avatar" style="background:'+BGCOLORS[c]+';color:'+TXCOLORS[c]+'">'+ini(m)+'</div><span class="m-name">'+m+'</span><button class="del-btn" data-mi="'+mi+'">&#x1F5D1;</button></div><div class="prods-grid">'+fields+'</div>'+htmlPrevia(mi)+'</div>';
   }
   el.innerHTML=html;
   var delBtns=el.getElementsByClassName('del-btn');
   for (var d=0;d<delBtns.length;d++) delBtns[d].onclick=function(){ var idx=parseInt(this.getAttribute('data-mi')); meeiros.splice(idx,1); render(); marcarAlterado(); };
-  var inputs=el.querySelectorAll('input[type="number"]');
+  var inputs=el.querySelectorAll('.meeiro-card > .prods-grid input[type="number"]');
   for (var k=0;k<inputs.length;k++) inputs[k].oninput=function(){
     var mi2=parseInt(this.getAttribute('data-mi')); var pi2=parseInt(this.getAttribute('data-pi'));
     var m2=meeiros[mi2]; var p2=produtos[pi2];
     if(!valores[m2])valores[m2]={};
     valores[m2][p2]=this.value===''?'':(parseFloat(this.value)||0);
     renderTotais(); marcarAlterado();
+  };
+  ligarPrevias(el);
+}
+
+/* ===== PREVIA DE VOLUME =====
+   Estimativa por meeiro: caixotes colhidos x quantidade de cada morango por caixote.
+   E so uma previa: nao entra nos totais do dia, no CSV nem no Planner.
+   Gravada na coluna coleta_config.previa. Enquanto a coluna nao existir no banco,
+   fica guardada neste aparelho (localStorage). */
+var previaNoBanco = null;   // null = ainda nao verificado
+var previaAberta = {};      // quais meeiros estao com a previa aberta na tela
+
+function numPrevia(v) { return Math.max(0, parseFloat(v) || 0); }
+function fmtPrevia(v) { return v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
+
+function lerPrevias(dia, cfg) {
+  var txt = cfg && cfg.previa;
+  if (!txt) { try { txt = localStorage.getItem('coletaPrevia:' + dia); } catch(e){} }
+  var obj = null;
+  try { obj = JSON.parse(txt); } catch(e){}
+  return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+}
+
+// So o que esta preenchido e pertence aos meeiros e produtos atuais do dia
+function previasDoDia() {
+  var out = {};
+  for (var i = 0; i < meeiros.length; i++) {
+    var pv = previas[meeiros[i]]; if (!pv) continue;
+    var itens = {}, tem = false;
+    for (var j = 0; j < produtos.length; j++) {
+      var q = numPrevia(pv.itens && pv.itens[produtos[j]]);
+      if (q > 0) { itens[produtos[j]] = q; tem = true; }
+    }
+    var cx = numPrevia(pv.caixotes);
+    if (cx > 0 || tem) out[meeiros[i]] = { caixotes: cx, itens: itens };
+  }
+  return out;
+}
+
+function previaAlterada() {
+  if (previaNoBanco === false) {
+    try { localStorage.setItem('coletaPrevia:' + hoje, JSON.stringify(previasDoDia())); } catch(e){}
+    return;
+  }
+  marcarAlterado(true);
+}
+
+function removerProdutoPrevia(nome) {
+  for (var m in previas) { if (previas[m] && previas[m].itens) delete previas[m].itens[nome]; }
+  if (previaNoBanco === false) previaAlterada();
+}
+
+function calcPrevia(m) {
+  var pv = previas[m] || {}, cx = numPrevia(pv.caixotes), r = { caixotes: cx, itens: [], total: 0 };
+  for (var i = 0; i < produtos.length; i++) {
+    var t = cx * numPrevia(pv.itens && pv.itens[produtos[i]]);
+    if (t > 0) { r.itens.push({ nome: produtos[i], total: t }); r.total += t; }
+  }
+  return r;
+}
+
+function htmlPrevia(mi) {
+  if (!produtos.length) return '';
+  var m = meeiros[mi], pv = previas[m] || {}, itens = pv.itens || {}, ab = !!previaAberta[m];
+  var h = '<div class="previa"><button type="button" class="previa-tog" data-mi="' + mi + '" aria-expanded="' + ab + '" aria-controls="previa-' + mi + '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
+    'Prévia de volume<span class="previa-res" id="previa-res-' + mi + '">' + resumoPrevia(m) + '</span></button>' +
+    '<div id="previa-' + mi + '"' + (ab ? '' : ' hidden') + '>' +
+    '<div class="pf previa-caixotes"><label for="pvc-' + mi + '">Quant. caixotes</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="pvc-' + mi + '" data-mi="' + mi + '" value="' + (numPrevia(pv.caixotes) || '') + '"></div>' +
+    '<div class="previa-sub">Quantidade em cada caixote:</div><div class="prods-grid">';
+  for (var i = 0; i < produtos.length; i++) {
+    h += '<div class="pf"><label for="pvq-' + mi + '-' + i + '">' + produtos[i] + '</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="pvq-' + mi + '-' + i + '" data-mi="' + mi + '" data-pi="' + i + '" value="' + (numPrevia(itens[produtos[i]]) || '') + '"></div>';
+  }
+  return h + '</div><div class="previa-tot"><div class="totais-grid" id="previa-tot-' + mi + '">' + totaisPrevia(m) + '</div></div>' +
+    (previaNoBanco === false ? '<div class="previa-sub">Guardada só neste aparelho (falta criar a coluna no banco).</div>' : '') + '</div></div>';
+}
+
+function resumoPrevia(m) {
+  var r = calcPrevia(m);
+  return r.total > 0 ? fmtPrevia(r.total) + ' cx' : '';
+}
+
+function totaisPrevia(m) {
+  var r = calcPrevia(m), h = '';
+  for (var i = 0; i < r.itens.length; i++) h += '<div class="tc"><div class="tl">' + r.itens[i].nome + '</div><div class="tv">' + fmtPrevia(r.itens[i].total) + '</div></div>';
+  return h + '<div class="tc geral"><div class="tl">Total estimado</div><div class="tv">' + fmtPrevia(r.total) + '</div></div>';
+}
+
+function ligarPrevias(el) {
+  var togs = el.querySelectorAll('.previa-tog');
+  for (var i = 0; i < togs.length; i++) togs[i].onclick = function() {
+    var mi = this.getAttribute('data-mi'), m = meeiros[mi], ab = !previaAberta[m];
+    previaAberta[m] = ab;
+    this.setAttribute('aria-expanded', ab);
+    document.getElementById('previa-' + mi).hidden = !ab;
+  };
+  var inps = el.querySelectorAll('.previa input');
+  for (var k = 0; k < inps.length; k++) inps[k].oninput = function() {
+    var mi = this.getAttribute('data-mi'), pi = this.getAttribute('data-pi'), m = meeiros[mi];
+    if (!previas[m]) previas[m] = { caixotes: 0, itens: {} };
+    if (!previas[m].itens) previas[m].itens = {};
+    if (pi === null) previas[m].caixotes = numPrevia(this.value);
+    else previas[m].itens[produtos[pi]] = numPrevia(this.value);
+    document.getElementById('previa-res-' + mi).textContent = resumoPrevia(m);
+    document.getElementById('previa-tot-' + mi).innerHTML = totaisPrevia(m);
+    previaAlterada();
   };
 }
 
@@ -718,7 +847,7 @@ function idxProduto(nome) {
 function alternarProdutoPlanner(nome) {
   var idx = idxProduto(nome);
   if (idx === -1) { produtos.push(nome); }
-  else { var antigo = produtos[idx]; produtos.splice(idx, 1); for (var m in valores) { if (valores[m]) delete valores[m][antigo]; } }
+  else { var antigo = produtos[idx]; produtos.splice(idx, 1); for (var m in valores) { if (valores[m]) delete valores[m][antigo]; } removerProdutoPrevia(antigo); }
   render(); marcarAlterado();
 }
 function adicionarTodosPlanner() {
@@ -783,7 +912,7 @@ function sincronizarPlanner(s) {
 
 function addProduto(){var inp=document.getElementById('new-prod');var n=inp.value.trim();if(!n)return;for(var i=0;i<produtos.length;i++){if(produtos[i]===n){inp.value='';return;}}produtos.push(n);inp.value='';render();marcarAlterado();}
 function addMeeiro(){var inp=document.getElementById('new-meeiro');var n=inp.value.trim();if(!n)return;for(var i=0;i<meeiros.length;i++){if(meeiros[i]===n){inp.value='';return;}}meeiros.push(n);inp.value='';render();marcarAlterado();}
-function limparValores(){if(autoSalvar&&!confirm('Apagar todos os valores de '+hojeFormatado+'? Com o salvamento automatico ligado, isso apaga tambem no banco.'))return;valores={};render();marcarAlterado();}
+function limparValores(){if(autoSalvar&&!confirm('Apagar todos os valores e previas de '+hojeFormatado+'? Com o salvamento automatico ligado, isso apaga tambem no banco.'))return;valores={};previas={};if(previaNoBanco===false)previaAlterada();render();marcarAlterado();}
 
 function gerarCSV(){
   var csv='Data,Meeiro,'+produtos.join(',')+',Total\n';
@@ -831,7 +960,7 @@ document.getElementById('input-data').onchange = function() {
   var partes = hoje.split('-');
   hojeFormatado = partes[2] + '/' + partes[1] + '/' + partes[0];
   document.getElementById('date-badge').textContent = hojeFormatado;
-  valores = {};
+  valores = {}; previas = {};
   render();
   var divisorInp = document.getElementById('divisor-input');
 divisorInp.addEventListener('input', function() {
