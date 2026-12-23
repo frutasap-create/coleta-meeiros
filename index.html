@@ -290,6 +290,13 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
 .previa-sub{padding:0 12px 6px;font-size:12px;color:var(--muda);}
 .previa-nome{font-weight:500;color:var(--muda);}
 .previa-tog[aria-expanded=true] .previa-res.so-fechado{display:none;}
+.header{flex-wrap:wrap;}
+.metodo{flex:1 0 100%;max-width:680px;margin:0 auto;display:flex;align-items:center;gap:6px;}
+.metodo-tit{font-size:12px;font-weight:600;color:var(--muda);margin-right:4px;}
+.metodo .ptag{flex:1;padding:8px;}
+@media (min-width:769px){.metodo{flex:0 0 360px;margin:0;}}
+.previa-aviso{padding:0 12px 10px;font-size:12px;color:#f59e0b;}
+:root[data-theme=light] .previa-aviso{color:#b45309;}
 .previa-tot{padding:0 12px 12px;}
 .previa-tot .totais-grid{margin-top:0;}
 </style>
@@ -307,6 +314,11 @@ button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
   <div style="position:relative;display:inline-block;">
     <div class="date-badge" id="date-badge"></div>
     <input type="date" id="input-data" style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;" />
+  </div>
+  <div class="metodo" id="metodo" role="group" aria-label="Método de cálculo">
+    <span class="metodo-tit">Método de cálculo</span>
+    <button type="button" class="ptag" data-metodo="caixote">Caixote</button>
+    <button type="button" class="ptag" data-metodo="caixas">Caixas</button>
   </div>
 </div>
 
@@ -438,8 +450,9 @@ function carregarDados() {
     previas = lerPrevias(diaCarga, cfg[0]);
     estadoCarga = 'ok';
     setStatus(dados.length ? 'Dados de ' + hojeFormatado + ' carregados!' : 'Nenhum dado salvo para ' + hojeFormatado + '.', 'ok');
+    metodo = metodoDoDia();
     var mudou = false;
-    for (var k = 0; k < meeiros.length; k++) { if (calcPrevia(meeiros[k]).total > 0 && aplicarPrevia(meeiros[k])) mudou = true; }
+    for (var k = 0; k < meeiros.length; k++) { if (metodo === 'caixote' && calcPrevia(meeiros[k]).total > 0 && aplicarPrevia(meeiros[k])) mudou = true; }
     render(); if (mudou) marcarAlterado(); atualizarAutoInfo();
   }).catch(function(e) {
     if (diaCarga !== hoje) return;
@@ -576,7 +589,7 @@ function ini(n) { return n.split(' ').slice(0,2).map(function(w){ return w[0].to
 function colorIdx(name) { var h=0; for(var i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))&0xffff; return h%BGCOLORS.length; }
 function fmt(v) { return v%1===0?v:v.toFixed(1); }
 
-function render() { renderProdTags(); renderMeeiros(); renderTotais(); renderPlannerChips(); }
+function render() { renderMetodo(); renderProdTags(); renderMeeiros(); renderTotais(); renderPlannerChips(); }
 
 function renderProdTags() {
   var el = document.getElementById('prod-tags');
@@ -604,12 +617,66 @@ function renderMeeiros() {
 }
 
 /* ===== PREVIA DE VOLUME =====
-   Quantidade de cada meeiro = caixotes colhidos x quantidade de cada morango por caixote.
-   O resultado vai para "valores", que alimenta os totais do dia, os graficos, o CSV, a
-   tabela coleta e o envio ao Planner. O que foi digitado (caixotes e quantidade por
-   caixote) fica na coluna coleta_config.previa; se a coluna nao existir, no localStorage. */
+   O metodo de calculo (seletor no topo) vale para todos os meeiros do dia:
+   - "caixote": quantidade = caixotes colhidos x quantidade de cada morango por caixote;
+   - "caixas": a quantidade de caixas de cada morango e digitada direto.
+   So o metodo ativo vai para "valores", que alimenta os totais do dia, os graficos, o CSV,
+   a tabela coleta e o envio ao Planner. O que foi digitado no outro metodo fica guardado.
+   Tudo vai na coluna coleta_config.previa (o metodo na chave "_metodo"); se a coluna nao
+   existir, no localStorage. */
+var metodoPadrao = 'caixote'; // para dias ainda sem lancamento: o ultimo escolhido
+try { if (localStorage.getItem('coletaMetodo') === 'caixas') metodoPadrao = 'caixas'; } catch(e){}
+var metodo = metodoPadrao;    // metodo do dia aberto
 var previaNoBanco = null;   // null = ainda nao verificado
 var previaAberta = {};      // quais meeiros estao com a previa aberta na tela
+
+// O metodo fica gravado em cada dia, para nao mudar dias ja lancados
+function metodoDoDia() {
+  if (previas._metodo === 'caixote' || previas._metodo === 'caixas') return previas._metodo;
+  var temCaixote = false;
+  for (var i = 0; i < meeiros.length; i++) {
+    var pv = previas[meeiros[i]];
+    if (pv && numPrevia(pv.caixotes) > 0) temCaixote = true;
+    else if (calcCaixas(meeiros[i]).total > 0) return 'caixas'; // dia antigo, digitado direto
+  }
+  return temCaixote ? 'caixote' : metodoPadrao;
+}
+
+function previaDe(m) {
+  if (!previas[m]) previas[m] = {};
+  if (!previas[m].itens) previas[m].itens = {};
+  return previas[m];
+}
+
+function renderMetodo() {
+  var bs = document.querySelectorAll('#metodo .ptag');
+  for (var i = 0; i < bs.length; i++) {
+    var on = bs[i].getAttribute('data-metodo') === metodo;
+    bs[i].className = 'ptag' + (on ? ' on' : '');
+    bs[i].setAttribute('aria-pressed', on);
+    bs[i].textContent = (on ? '\u2713 ' : '') + (bs[i].getAttribute('data-metodo') === 'caixas' ? 'Caixas' : 'Caixote');
+  }
+}
+
+// Troca o metodo do dia sem perder o que foi digitado no outro
+function trocarMetodo(novo) {
+  if (novo === metodo) return;
+  if (estadoCarga === 'carregando') { showToast('Aguarde carregar os dados do dia.', true); return; }
+  metodo = metodoPadrao = novo;
+  try { localStorage.setItem('coletaMetodo', novo); } catch(e){}
+  for (var i = 0; i < meeiros.length; i++) {
+    var m = meeiros[i], pv = previaDe(m);
+    if (novo === 'caixote') {
+      var digitado = soPreenchidos(valores[m]);
+      if (aplicarPrevia(m)) pv.caixas = digitado; else delete pv.caixas; // igual ao calculo: nao precisa guardar
+    } else if (Object.keys(pv.caixas || {}).length) {
+      valores[m] = pv.caixas; delete pv.caixas;
+    } // sem caixas guardadas, comeca com o resultado dos caixotes
+  }
+  render();
+  if (meeiros.length) previaAlterada();
+}
+
 function numPrevia(v) { return Math.max(0, parseFloat(v) || 0); }
 function fmtPrevia(v) { return v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
 
@@ -621,18 +688,25 @@ function lerPrevias(dia, cfg) {
   return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
 }
 
-// So o que esta preenchido e pertence aos meeiros e produtos atuais do dia
-function previasDoDia() {
+function soPreenchidos(itens) {
   var out = {};
+  for (var i = 0; i < produtos.length; i++) {
+    var q = numPrevia(itens && itens[produtos[i]]);
+    if (q > 0) out[produtos[i]] = q;
+  }
+  return out;
+}
+
+// So o que pertence aos meeiros e produtos atuais do dia
+function previasDoDia() {
+  var out = { _metodo: metodo };
   for (var i = 0; i < meeiros.length; i++) {
     var pv = previas[meeiros[i]]; if (!pv) continue;
-    var itens = {}, tem = false;
-    for (var j = 0; j < produtos.length; j++) {
-      var q = numPrevia(pv.itens && pv.itens[produtos[j]]);
-      if (q > 0) { itens[produtos[j]] = q; tem = true; }
-    }
-    var cx = numPrevia(pv.caixotes);
-    if (cx > 0 || tem) out[meeiros[i]] = { caixotes: cx, itens: itens };
+    var cx = numPrevia(pv.caixotes), itens = soPreenchidos(pv.itens), caixas = soPreenchidos(pv.caixas);
+    var temCaixas = Object.keys(caixas).length > 0;
+    if (!cx && !Object.keys(itens).length && !temCaixas) continue;
+    out[meeiros[i]] = { caixotes: cx, itens: itens };
+    if (temCaixas) out[meeiros[i]].caixas = caixas;
   }
   return out;
 }
@@ -657,7 +731,10 @@ function previaAlterada() {
 }
 
 function removerProdutoPrevia(nome) {
-  for (var m in previas) { if (previas[m] && previas[m].itens) delete previas[m].itens[nome]; }
+  for (var m in previas) {
+    if (previas[m] && previas[m].itens) delete previas[m].itens[nome];
+    if (previas[m] && previas[m].caixas) delete previas[m].caixas[nome];
+  }
 }
 
 function totalItem(cx, q) { return Math.round(cx * numPrevia(q) * 100) / 100; }
@@ -671,44 +748,57 @@ function calcPrevia(m) {
   return r;
 }
 
-function htmlPrevia(mi) {
-  if (!produtos.length) return '';
-  var m = meeiros[mi], pv = previas[m] || {}, itens = pv.itens || {}, ab = !!previaAberta[m], antiga = contagemAntiga(m);
-  var h = '<div class="previa"><button type="button" class="previa-tog" data-mi="' + mi + '" aria-expanded="' + ab + '" aria-controls="previa-' + mi + '">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
-    '<span>Prévia de volume <span class="previa-nome">' + m + '</span></span><span class="previa-res so-fechado" id="previa-res-' + mi + '">' + resumoPrevia(m) + '</span></button>' +
-    '<div id="previa-' + mi + '"' + (ab ? '' : ' hidden') + '>' +
-    (antiga.total > 0 ? '<div class="previa-sub">Já lançado sem prévia: ' + antiga.txt.join(', ') + '. Preencher abaixo substitui.</div>' : '') +
-    '<div class="pf previa-caixotes"><label for="pvc-' + mi + '">Quant. caixotes</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="pvc-' + mi + '" data-mi="' + mi + '" value="' + (numPrevia(pv.caixotes) || '') + '"></div>' +
-    '<div class="previa-sub">Quantidade em cada caixote:</div><div class="prods-grid">';
+function calcCaixas(m) {
+  var r = { caixotes: 0, itens: [], total: 0 };
   for (var i = 0; i < produtos.length; i++) {
-    h += '<div class="pf"><label for="pvq-' + mi + '-' + i + '">' + produtos[i] + '</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="pvq-' + mi + '-' + i + '" data-mi="' + mi + '" data-pi="' + i + '" value="' + (numPrevia(itens[produtos[i]]) || '') + '"></div>';
-  }
-  return h + '</div><div class="previa-tot"><div class="totais-grid" id="previa-tot-' + mi + '">' + totaisPrevia(m) + '</div></div>' +
-    (previaNoBanco === false ? '<div class="previa-sub">Guardada só neste aparelho (falta criar a coluna no banco).</div>' : '') + '</div></div>';
-}
-
-// Dias lancados antes da previa: quantidade digitada direto, sem caixotes
-function contagemAntiga(m) {
-  var r = { total: 0, txt: [] }, pv = previas[m];
-  if (pv && (numPrevia(pv.caixotes) > 0 || Object.keys(pv.itens || {}).length)) return r;
-  for (var i = 0; i < produtos.length; i++) {
-    var v = numPrevia(valores[m] && valores[m][produtos[i]]);
-    if (v > 0) { r.total += v; r.txt.push(produtos[i] + ' ' + fmtPrevia(v)); }
+    var t = numPrevia(valores[m] && valores[m][produtos[i]]);
+    if (t > 0) { r.itens.push({ nome: produtos[i], total: t }); r.total += t; }
   }
   return r;
 }
 
+function calcMeeiro(m) { return metodo === 'caixas' ? calcCaixas(m) : calcPrevia(m); }
+
+// Avisa quando o meeiro so tem lancamento no metodo que nao esta valendo
+function avisoMetodo(m) {
+  if (calcMeeiro(m).total > 0) return '';
+  var pv = previas[m] || {}, t = 0;
+  if (metodo === 'caixas') t = calcPrevia(m).total;
+  else for (var i = 0; i < produtos.length; i++) t += numPrevia(pv.caixas && pv.caixas[produtos[i]]);
+  return t > 0 ? 'Tem ' + fmtPrevia(t) + ' cx no método ' + (metodo === 'caixas' ? 'Caixote' : 'Caixas') + ', que não está contando.' : '';
+}
+
+function campoPrevia(id, mi, pi, rotulo, valor) {
+  return '<label for="' + id + '">' + rotulo + '</label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" id="' + id + '" data-mi="' + mi + '"' + (pi === null ? '' : ' data-pi="' + pi + '"') + ' value="' + (numPrevia(valor) || '') + '">';
+}
+
+function htmlPrevia(mi) {
+  if (!produtos.length) return '';
+  var m = meeiros[mi], pv = previas[m] || {}, ab = !!previaAberta[m], direto = metodo === 'caixas';
+  var fonte = (direto ? valores[m] : pv.itens) || {};
+  var h = '<div class="previa"><button type="button" class="previa-tog" data-mi="' + mi + '" aria-expanded="' + ab + '" aria-controls="previa-' + mi + '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
+    '<span>Prévia de volume <span class="previa-nome">' + m + '</span></span><span class="previa-res so-fechado" id="previa-res-' + mi + '">' + resumoPrevia(m) + '</span></button>' +
+    '<div class="previa-aviso" id="previa-aviso-' + mi + '"' + (avisoMetodo(m) ? '' : ' hidden') + '>' + avisoMetodo(m) + '</div>' +
+    '<div id="previa-' + mi + '"' + (ab ? '' : ' hidden') + '>';
+  if (!direto) h += '<div class="pf previa-caixotes">' + campoPrevia('pvc-' + mi, mi, null, 'Quant. caixotes', pv.caixotes) + '</div>';
+  h += '<div class="previa-sub">' + (direto ? 'Quantidade de caixas de cada morango:' : 'Quantidade em cada caixote:') + '</div><div class="prods-grid">';
+  for (var i = 0; i < produtos.length; i++) h += '<div class="pf">' + campoPrevia('pvq-' + mi + '-' + i, mi, i, produtos[i], fonte[produtos[i]]) + '</div>';
+  return h + '</div><div class="previa-tot"><div class="totais-grid" id="previa-tot-' + mi + '">' + totaisPrevia(m) + '</div></div>' +
+    (previaNoBanco === false ? '<div class="previa-sub">Caixotes guardados só neste aparelho (falta criar a coluna no banco).</div>' : '') + '</div></div>';
+}
+
 function resumoPrevia(m) {
-  var r = calcPrevia(m);
-  if (!r.caixotes) { var a = contagemAntiga(m); return a.total > 0 ? fmtPrevia(a.total) + ' cx' : ''; }
+  var r = calcMeeiro(m);
+  if (!r.caixotes) return r.total > 0 ? fmtPrevia(r.total) + ' cx' : '';
   return fmtPrevia(r.caixotes) + (r.caixotes === 1 ? ' caixote' : ' caixotes') + ' · ' + fmtPrevia(r.total) + ' cx';
 }
 
 function totaisPrevia(m) {
-  var r = calcPrevia(m), h = '';
-  for (var i = 0; i < r.itens.length; i++) h += '<div class="tc"><div class="tl">' + r.itens[i].nome + '</div><div class="tv">' + fmtPrevia(r.itens[i].total) + '</div></div>';
-  return h + '<div class="tc geral"><div class="tl">Total estimado</div><div class="tv">' + fmtPrevia(r.total) + '</div></div>';
+  var r = calcMeeiro(m), direto = metodo === 'caixas', h = '';
+  // no modo direto os campos ja mostram a quantidade de cada morango
+  if (!direto) for (var i = 0; i < r.itens.length; i++) h += '<div class="tc"><div class="tl">' + r.itens[i].nome + '</div><div class="tv">' + fmtPrevia(r.itens[i].total) + '</div></div>';
+  return h + '<div class="tc geral"><div class="tl">' + (direto ? 'Total' : 'Total estimado') + '</div><div class="tv">' + fmtPrevia(r.total) + '</div></div>';
 }
 
 function ligarPrevias(el) {
@@ -722,13 +812,16 @@ function ligarPrevias(el) {
   var inps = el.querySelectorAll('.previa input');
   for (var k = 0; k < inps.length; k++) inps[k].oninput = function() {
     var mi = this.getAttribute('data-mi'), pi = this.getAttribute('data-pi'), m = meeiros[mi];
-    if (!previas[m]) previas[m] = { caixotes: 0, itens: {} };
-    if (!previas[m].itens) previas[m].itens = {};
-    if (pi === null) previas[m].caixotes = numPrevia(this.value);
-    else previas[m].itens[produtos[pi]] = numPrevia(this.value);
+    var pv = previaDe(m), v = numPrevia(this.value);
+    if (metodo === 'caixas') { if (!valores[m]) valores[m] = {}; valores[m][produtos[pi]] = v; }
+    else {
+      if (pi === null) pv.caixotes = v; else pv.itens[produtos[pi]] = v;
+      aplicarPrevia(m);
+    }
     document.getElementById('previa-res-' + mi).textContent = resumoPrevia(m);
     document.getElementById('previa-tot-' + mi).innerHTML = totaisPrevia(m);
-    aplicarPrevia(m); renderTotais();
+    var av = document.getElementById('previa-aviso-' + mi); av.textContent = avisoMetodo(m); av.hidden = !av.textContent;
+    renderTotais();
     previaAlterada();
   };
 }
@@ -916,6 +1009,9 @@ function gerarCSV(){
 document.getElementById('btn-add-prod').onclick=addProduto;
 document.getElementById('btn-add-meeiro').onclick=addMeeiro;
 document.getElementById('btn-limpar').onclick=limparValores;
+var btnsMetodo = document.querySelectorAll('#metodo .ptag');
+for (var bm = 0; bm < btnsMetodo.length; bm++) btnsMetodo[bm].onclick = function(){ trocarMetodo(this.getAttribute('data-metodo')); };
+renderMetodo();
 document.getElementById('btn-planner-todos').onclick=adicionarTodosPlanner;
 document.getElementById('btn-planner-reload').onclick=carregarProdutosPlanner;
 var btnSalvar = document.getElementById('btn-salvar');
@@ -951,7 +1047,7 @@ document.getElementById('input-data').onchange = function() {
   var partes = hoje.split('-');
   hojeFormatado = partes[2] + '/' + partes[1] + '/' + partes[0];
   document.getElementById('date-badge').textContent = hojeFormatado;
-  valores = {}; previas = {};
+  valores = {}; previas = {}; metodo = metodoPadrao;
   render();
 
 carregarProdutosPlanner();
